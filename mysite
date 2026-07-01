@@ -1,0 +1,63 @@
+upstream redblue_backend {
+    server 127.0.0.1:8090;
+    server 127.0.0.1:8091;
+}
+
+server {
+    listen 80;
+    server_name maxiskatell.hopto.org;
+    return 301 https://$server_name$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name maxiskatell.hopto.org;
+    charset utf-8;
+    default_type text/html;
+
+    ssl_certificate /etc/letsencrypt/live/maxiskatell.hopto.org/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/maxiskatell.hopto.org/privkey.pem;
+
+    root /var/www/mysite;
+    index index.html;
+
+    location / {
+        try_files $uri $uri/ =404;
+    }
+
+    location /secondpage {
+        alias /var/www/mysite/secondpage.html;
+    }
+
+    location /music {
+        alias /var/www/mysite/song.mp3;
+        add_header Content-Disposition 'attachment; filename="song.mp3"';
+    }
+
+    location /info.php {
+        proxy_pass http://127.0.0.1:8081/;
+        proxy_set_header Host $host;
+    }
+
+    location /secondserver {
+        proxy_pass https://httpbin.org/get;
+        proxy_set_header Host httpbin.org;
+        proxy_set_header User-Agent "Mozilla/5.0";
+        proxy_set_header Accept "*/*";
+        proxy_ssl_server_name on;   # для SNI (важно для HTTPS)
+    }
+
+    location ~* \.jpg$ {
+        alias /var/www/mysite/image1.jpg;
+    }
+
+    location ~* \.png$ {
+        alias /var/www/mysite/image2.png;
+        image_filter rotate 180;
+    }
+
+    location /redblue {
+        proxy_pass http://redblue_backend/;
+        proxy_set_header Host $host;
+    }
+}
